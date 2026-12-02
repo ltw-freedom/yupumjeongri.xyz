@@ -679,7 +679,7 @@ SEO/GEO 지적 1건 'Meta Description too long or too short' — 171자. 전 사
 
 **결론** — 기술 세팅은 이미 같은 수준이거나 더 촘촘하다(robots 의 AI 봇 그룹, llms-full.txt, 가격 Offer 스키마, 칼럼 작성·수정일 표시). 노출이 안 되는 원인은 세팅이 아니라 4-15 의 사이트 단위 하향이고, 회복 판정은 그대로 2026-12-15 전후다.
 
-**바꾼 것 (2026-11-28)**
+**바꾼 것 (2026-11-28, 커밋 `c8d8cad`. 같은 날 운영자 요청으로 푸시해 Workers Builds 배포 성공, IndexNow 5개 보냄)**
 - 홈 하단 '최근 칼럼' 블록: 가장 새 칼럼 3편(제목·설명·발행일)과 `/column/` 링크. 매일 칼럼이 홈에서 한 번에 닿는다. 홈의 '최종 수정'·`dateModified`·사이트맵 lastmod 는 `contentDates.ts` 의 '/' 와 가장 새 칼럼 발행일 중 늦은 날(빌드 날짜가 아니다).
 - 사이트맵 `/column/` 에 lastmod(가장 새 칼럼 발행일). 전에는 이 주소만 lastmod 가 없었다.
 - 색인 페이지에 `robots: index, follow, max-image-preview:large`. 동 페이지 `noindex, follow` 와 완료·404 `noindex, nofollow` 는 그대로.
@@ -718,6 +718,7 @@ SEO/GEO 지적 1건 'Meta Description too long or too short' — 171자. 전 사
 - 11/29 카운터를 공용 D1 `hub_leads`(APAC, 운영자 요청으로 허브 세션이 만듦)로 바꿨다. 표 `points` 는 `migrations-hub/0001_points.sql`,
   바인딩 `HUB_DB`. 매일 cron 이 그날 집계 행을 지우고 다시 쓰고(재실행에도 겹치지 않음), 400일 지난 이 브랜드 행을 지운다.
   `npm test` 53개 통과(리뷰 반영: cron 두 작업 서로 끊지 않기, 카운터가 상담 흐름에 예외를 던지지 않기, 폼 값의 번호·메일 버리기), 로컬 D1 에서 같은 SQL 확인.
+  이 판(`bb703d1`)이 11/29 부터 운영 중이다. 12/2 운영자 허브의 성적표 도구가 이 브랜드(`daehan`) 행을 읽었다.
 
 **운영자가 할 일** — 푸시 뒤 대시보드 Worker → Settings → Triggers 에 `0 0 * * *` 한 줄이 보이는지(월요일 줄이 사라졌는지) 한 번 본다.
 4-18 의 3번(월요일 Slack 요약 확인)은 없앴다.

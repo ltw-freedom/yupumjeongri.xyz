@@ -8,9 +8,9 @@ CREATE TABLE IF NOT EXISTS points (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   ts      INTEGER NOT NULL,              -- 쓴 시각(ms)
   day     TEXT    NOT NULL,              -- KST YYYY-MM-DD. lead·webhook 은 그날, funnel·source·landing 은 집계 대상일
-  brand   TEXT    NOT NULL,              -- 브랜드 키 (daehan, onnuri, chuckchuck …)
+  brand   TEXT    NOT NULL,              -- 브랜드 키. 저장소 이름을 쓴다(onnurijungri, chuckchuck …). 이 저장소만 먼저 배포한 짧은 키 daehan
   site    TEXT    NOT NULL DEFAULT '',   -- 사이트 호스트 (온누리 서브도메인처럼 한 브랜드에 여럿일 때)
-  kind    TEXT    NOT NULL,              -- lead | webhook | funnel | source | landing
+  kind    TEXT    NOT NULL,              -- lead | webhook | funnel | source | landing | ops(운영 경고 한 행, 다른 브랜드 Worker 가 쓴다)
   result  TEXT    NOT NULL DEFAULT '',   -- lead: consult|fail|test · webhook: alive|dead|unknown|config|exception
   label   TEXT    NOT NULL DEFAULT '',   -- lead: 상담 분야 이름 · webhook: Slack 응답 코드 · source: 유입 호스트 · landing: 들어온 페이지
   source  TEXT    NOT NULL DEFAULT '',   -- lead: 유입 범주 (naver|google|ai|direct|other, 모르면 '')
