@@ -3,7 +3,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { consultSlackPayload, kakaoMapUrl, onRequestPost, SLACK_IMAGE_DELAYS, slackEscape } from '../functions/api/consult.js';
+import { consultSlackPayload, kakaoMapUrl, onRequestPost, SLACK_IMAGE_DELAYS, slackEscape, telUrl } from '../functions/api/consult.js';
 
 class FakeKV {
   constructor() {
@@ -115,7 +115,7 @@ test('모양: 항목 순서와 라벨 — 이름 줄은 없고 작업희망일�
   );
   assert.equal(lines[0], '*상담 분야:* 유품정리');
   assert.equal(lines[1], '*작업희망일:* 미지정');
-  assert.equal(lines[2], '*연락처:* 010-1234-5678');
+  assert.equal(lines[2], '*연락처:* <tel:01012345678|010-1234-5678>');
   assert.equal(lines[4], '*현장 정보:* 투룸 · 빌라 · 짐 보통 · 엘리베이터 없음 · 3층 이상 · 특수청소 아니요');
   assert.ok(!itemsText(consultSlackPayload(sample())).includes('*이름:*'));
 });
@@ -124,7 +124,7 @@ test('모양: 고른 값이 없으면 현장 정보·문의 내용·예상 비�
   const p = consultSlackPayload(
     sample({ type: '', address: '', housing: '', volume: '', access: '', special: '', estimate: '', message: '' }),
   );
-  assert.equal(itemsText(p), '*상담 분야:* 미지정\n*작업희망일:* 미지정\n*연락처:* 010-1234-5678\n*주소:* 미입력');
+  assert.equal(itemsText(p), '*상담 분야:* 미지정\n*작업희망일:* 미지정\n*연락처:* <tel:01012345678|010-1234-5678>\n*주소:* 미입력');
   assert.ok(!JSON.stringify(p).includes('map.kakao.com'));
 });
 
@@ -152,15 +152,17 @@ test('복사용 text: 머리글 다음 줄부터 라벨: 값, 링크 없이, 사
 
 // --- 연락처·주소·이스케이프 ------------------------------------------------
 
-test('연락처: 어떤 표기로 와도 하이픈 평문, tel: 링크는 만들지 않는다', async () => {
+test('연락처: 어떤 표기로 와도 본문은 전화 링크(<tel:숫자만|하이픈 번호>), 복사용 text 는 하이픈 평문', async () => {
   for (const raw of ['01012345678', '010 1234 5678', '+82 10-1234-5678']) {
     const { body } = await submit({ phone: raw });
-    assert.ok(body.blocks[2].text.text.includes('*연락처:* 010-1234-5678'), raw);
-    assert.ok(body.text.includes('연락처: 010-1234-5678'));
-    assert.ok(!JSON.stringify(body).includes('tel:'));
+    assert.ok(body.blocks[2].text.text.includes('*연락처:* <tel:01012345678|010-1234-5678>\n'), raw);
+    assert.ok(body.text.includes('\n연락처: 010-1234-5678\n'));
+    assert.ok(!body.text.includes('tel:'));
   }
   const { body } = await submit({ phone: '0111234567' }); // 10자리
+  assert.ok(body.blocks[2].text.text.includes('*연락처:* <tel:0111234567|011-123-4567>\n'));
   assert.ok(body.text.includes('연락처: 011-123-4567'));
+  assert.equal(telUrl('번호 없음'), '', '숫자가 없으면 링크로 감싸지 않는다');
 });
 
 test('주소: 카카오맵 링크 API 로 감싸고 주소 글자를 encodeURIComponent 로 넣는다', () => {
@@ -274,7 +276,7 @@ test('덧붙이기: 머리글이 덧붙임이고, 연락처·문의 내용 두 �
   assert.equal(location, 'https://yupumjeongri.xyz/consult/done/?added=1&photos=1');
   assert.equal(body.blocks[0].text.text, '같은 접수에 덧붙인 내용이 들어왔어요');
   assert.equal(body.blocks[1].text.text, '<!channel>');
-  assert.equal(body.blocks[2].text.text, '*연락처:* 010-1234-5678\n*문의 내용:* 2층 단독주택입니다.');
+  assert.equal(body.blocks[2].text.text, '*연락처:* <tel:01012345678|010-1234-5678>\n*문의 내용:* 2층 단독주택입니다.');
   assert.equal(body.blocks[3].type, 'image');
   assert.ok(body.text.startsWith('같은 접수에 덧붙인 내용이 들어왔어요\n연락처: 010-1234-5678\n문의 내용: 2층 단독주택입니다.\n\n현장 사진 1장\nhttps://yupumjeongri.xyz/api/photo/'));
   assert.ok(contextText(body).includes('새 신청 아님'));
@@ -301,7 +303,7 @@ test('접수 흐름: 상담 폼 전체 칸이 같은 모양으로 Slack 에 간�
 test('번호 한 칸 폼: 번호만 와도 같은 모양 (분야·희망일 미지정, 주소 미입력)', async () => {
   const { body } = await submit({ phone: '010-1234-5678', page: '/' });
   assert.equal(body.blocks[0].text.text, '새 상담 신청이 들어왔어요');
-  assert.equal(body.blocks[2].text.text, '*상담 분야:* 미지정\n*작업희망일:* 미지정\n*연락처:* 010-1234-5678\n*주소:* 미입력');
+  assert.equal(body.blocks[2].text.text, '*상담 분야:* 미지정\n*작업희망일:* 미지정\n*연락처:* <tel:01012345678|010-1234-5678>\n*주소:* 미입력');
   assert.equal(body.text, '새 상담 신청이 들어왔어요\n상담 분야: 미지정\n작업희망일: 미지정\n연락처: 010-1234-5678\n주소: 미입력');
 });
 

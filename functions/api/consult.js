@@ -65,7 +65,8 @@ async function postSlack(webhook, payload) {
 // --- Slack 상담 알림 모양 (2026-11-27, 사업주 요청으로 브랜드 공통 형식) ---------------------------------
 // 머리글 → <!channel> → 한 줄에 한 항목(상담 분야·작업희망일·연락처·주소·현장 정보·문의 내용) → 사진 image 블록 → 운영 안내.
 // 2열 fields 는 쓰지 않는다 — Slack 모바일에서 복사하면 줄바꿈이 사라진다.
-// 연락처는 하이픈 평문이다(모바일 앱이 번호를 알아보고 누르면 전화가 걸린다. Slack 링크는 http(s) 만 되어 tel: 을 못 쓴다).
+// 연락처는 본문에서 전화 링크 <tel:숫자만|하이픈 번호> 로 감싼다. 폰에서 누르면 전화 화면이 뜬다(2026-12-08 사업주 휴대폰 시험).
+// 평문 번호는 Slack 앱이 번호로 알아볼 때만 눌려, 같은 형식인데도 눌리지 않는 알림이 있었다. 복사용 text 에는 평문 그대로 둔다.
 // 주소는 카카오맵 링크 API 로 감싼다(폰에서 카카오맵 앱으로 넘어간다. kakaomap:// 앱 스킴은 Slack 이 막는다).
 // Slack 상담 채널에는 이 상담 알림만 간다. 깔때기 요약은 보내지 않는다(2026-11-28, 허브 성적표로 옮김 — worker/hubstats.js).
 
@@ -91,6 +92,12 @@ export const slackEscape = (value) =>
 
 export const kakaoMapUrl = (address) => KAKAO_MAP_SEARCH_URL + encodeURIComponent(String(address).trim());
 
+/** 전화 링크 주소(tel:숫자만). 숫자가 없으면 '' 이고 그때는 링크로 감싸지 않는다 */
+export const telUrl = (phone) => {
+  const digits = String(phone ?? '').replace(/[^0-9]/g, '');
+  return digits ? `tel:${digits}` : '';
+};
+
 /**
  * 알림에 싣는 (라벨, 값) 목록 — 본문 블록과 복사용 text 가 같은 구성을 쓴다.
  * 이 사이트 폼에는 이름 칸이 없어 '이름' 줄을 두지 않고, 희망일 칸이 없어 작업희망일은 늘 '미지정'이다.
@@ -98,7 +105,8 @@ export const kakaoMapUrl = (address) => KAKAO_MAP_SEARCH_URL + encodeURIComponen
  */
 export function consultItems(c) {
   const message = c.message ? [{ label: '문의 내용', value: c.message }] : [];
-  if (c.followup) return [{ label: '연락처', value: c.phone }, ...message];
+  const contact = { label: '연락처', value: c.phone, tel: telUrl(c.phone) };
+  if (c.followup) return [contact, ...message];
   // 계산기·상담 폼에서 고른 현장 조건. 주거 형태 이름에도 ' · ' 가 들어 있어 짐의 양·특수청소는 앞말을 붙인다
   const siteInfo = [c.housing, c.volume && `짐 ${c.volume}`, c.access, c.special && `특수청소 ${c.special}`]
     .filter(Boolean)
@@ -106,7 +114,7 @@ export function consultItems(c) {
   return [
     { label: '상담 분야', value: c.type || '미지정' },
     { label: '작업희망일', value: '미지정' },
-    { label: '연락처', value: c.phone },
+    contact,
     c.address
       ? { label: '주소', value: c.address, note: c.addressNote, map: kakaoMapUrl(c.address) }
       : { label: '주소', value: '미입력' },
@@ -116,9 +124,10 @@ export function consultItems(c) {
   ];
 }
 
-/** 한 항목을 mrkdwn 한 줄로 — 주소 글자는 카카오맵 링크로 감싼다 */
-function itemLine({ label, value, note, map }) {
-  const text = map ? `<${map}|${slackEscape(value)}>` : slackEscape(value);
+/** 한 항목을 mrkdwn 한 줄로 — 주소 글자는 카카오맵 링크로, 연락처 글자는 전화 링크로 감싼다 */
+function itemLine({ label, value, note, map, tel }) {
+  const href = map || tel;
+  const text = href ? `<${href}|${slackEscape(value)}>` : slackEscape(value);
   return `*${label}:* ${text}${note ? ` ${slackEscape(note)}` : ''}`;
 }
 
