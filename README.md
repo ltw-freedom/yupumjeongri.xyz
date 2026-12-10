@@ -346,6 +346,7 @@ Cloudflare 대시보드에서 해당 경로에 **Rate limiting rule** 을 걸 �
   ("바뀐 URL 만" 원칙). 칼럼을 더하거나 고친 푸시는 배포가 끝난 뒤
   `npm run build && node scripts/indexnow.mjs --recent`, 그 밖에는 바뀐 경로만
   `node scripts/indexnow.mjs <경로>` 로 보낸다. Cloudflare 로그인 없이 어느 기기에서나 된다.
+- **네이버 IndexNow 는 매일 밤 따로 보낸다(2026-12-10).** 네이버 IndexNow 는 `.github/workflows/indexnow-daily.yml` 이 매일 21:40(한국 시간)에 보낸다. 운영 사이트맵에서 lastmod 가 그날인 주소만 고른다(`scripts/indexnow-daily.mjs`). 클라우드 예약 루틴에서는 네이버가 403 으로 막혀서(2026-12-10 확인) 옮겼다. 루틴의 네이버 403 은 실패로 보지 않고 다시 보내지 않는다. api.indexnow.org(빙 등)는 루틴이 바로 보낸다. 네이버가 2xx 가 아니면 이 작업이 실패로 끝나고 GitHub 이 메일로 알린다. 손으로 돌리려면 Actions 의 「네이버 IndexNow」 → Run workflow.
 - **되돌리기**: 대시보드 → Deployments 에서 이전 버전을 고르거나 `npx wrangler rollback`.
   그 뒤 원인 커밋을 되돌려 푸시한다(안 그러면 다음 푸시가 다시 덮는다).
 - 전환 시점(2026-11-18) 확인: `origin/main`(`874e3a6`)을 새로 받아 빌드한 결과가 운영본과 같았다
