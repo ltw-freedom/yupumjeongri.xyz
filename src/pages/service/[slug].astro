@@ -11,7 +11,7 @@ import { servicePhotos, casesByService } from '../../data/cases';
 import { serviceSchema, faqSchema, webPage } from '../../data/schema';
 import { contentDate } from '../../data/contentDates';
 import PriceTable from '../../components/PriceTable.astro';
-import { basePrices, priceAnswerCore, type PriceRow } from '../../data/pricing';
+import { basePrices, estimator, inlineRange, priceAnswerCore, priceRow, pricesAsOf, vatLabel, type PriceRow } from '../../data/pricing';
 import { getCollection } from 'astro:content';
 import { byNewest } from '../../data/columnLinks';
 
@@ -37,13 +37,27 @@ const hasOwnCase = related.some((c) => c.service === serviceKey);
 const caseHeading = hasOwnCase ? `${service.name} 진행 사례` : '최근 진행 사례';
 
 /**
- * 유품정리 서비스 페이지에는 주거 형태별 가격표를 싣고, 구조화 데이터(Offer)도 같은 행만 내보낸다.
- * 고독사·빈집 페이지의 서비스별 비용 답은 넣지 않았다 — 담당 지도 초안(2026-10-21, 10/28 결정 예정)에서
- * '고독사 비용'은 온누리, '빈집 비용'은 척척 몫이라 운영자가 '대한 담당 주제만'으로 정했다(2026-10-23).
+ * 서비스마다 그 서비스의 비용 답과 가격표를 싣는다. 금액은 pricing.ts 값만 쓴다.
+ *  - 유품정리: 주거 형태별 4행. 구조화 데이터(Offer)도 같은 행만 내보낸다.
+ *  - 고독사 유품정리: 특수청소 행이 '위 금액 + …' 추가분이라 기준 4행을 위에 같이 싣는다.
+ *    Offer 는 내보내지 않는다 — 추가분(additive)은 단독 금액이 아니고(pricing.ts), 기준 4행은 고독사 현장의 금액이 아니다.
+ *  - 빈집 정리: 빈집·쓰레기집 1행. Offer 도 그 행만.
+ * 2026-10-23 에는 담당 지도 초안('고독사 비용'·'빈집 비용'은 다른 브랜드 몫) 때문에 유품정리 페이지에만 실었다.
+ * 담당 지도는 2026-11-21 운영자 결정으로 쓰지 않는다(docs/seo-naver.md 4-6) — 주제를 나누지 않고 구성과 내용을 달리한다.
+ * 비용 답 문장을 고치면 contentDates.ts 의 그 서비스 날짜도 같이 올린다.
  */
-const priceKeys: PriceRow['key'][] | undefined =
-  service.slug === 'yupumjeongri' ? ['oneroom', 'tworoom', 'apt20', 'apt30'] : undefined;
+const housingKeys: PriceRow['key'][] = ['oneroom', 'tworoom', 'apt20', 'apt30'];
+const priceConfig: Record<string, { rows: PriceRow['key'][]; offers?: PriceRow['key'][] }> = {
+  yupumjeongri: { rows: housingKeys, offers: housingKeys },
+  'godoksa-yupumjeongri': { rows: [...housingKeys, 'special'] },
+  'binjip-jeongri': { rows: ['binjip'], offers: ['binjip'] },
+};
+const priceKeys = priceConfig[service.slug]?.rows;
+const offerKeys = priceConfig[service.slug]?.offers;
 const priceRows = priceKeys ? basePrices.filter((row) => priceKeys.includes(row.key)) : [];
+/** '40만 ~ 90만원' → '40만~90만원' (문장 안 표기) */
+const inline = (key: PriceRow['key']) => inlineRange(priceRow(key).range);
+const housingList = `원룸 ${inline('oneroom')}, 투룸 ${inline('tworoom')}, 20평대 아파트 ${inline('apt20')}, 30평 이상 아파트 ${inline('apt30')}`;
 
 /** 이 서비스를 직접 다룬 칼럼 — 허브에서 칼럼으로 바로 가는 링크(예전엔 /column/ 목록뿐이었다) */
 const serviceColumns: Record<string, string[]> = {
@@ -68,7 +82,7 @@ const updated = contentDate(path);
       description: service.description,
       path: `/service/${service.slug}/`,
       serviceType: service.name,
-      withPrices: priceKeys,
+      withPrices: offerKeys,
     }),
     faqSchema(service.faqs),
     webPage({ path, name: service.name, dateModified: updated }),
@@ -103,7 +117,30 @@ const updated = contentDate(path);
       <CaseGallery items={related} heading={caseHeading} moreLink />
 
       {
-        priceKeys ? (
+        service.slug === 'godoksa-yupumjeongri' ? (
+          <>
+            <h2>{service.name} 비용은 얼마인가요</h2>
+            {/* 첫 문장은 비용 질문에 대한 직답 — 검색·AI 발췌용. 특수청소는 추가분이라 기준 4행과 함께 답한다 */}
+            <p>
+              고독사 유품정리 비용은 {pricesAsOf} 기준 일반 유품정리 금액에 특수청소 {inlineRange(estimator.special.range)}이
+              더해집니다({vatLabel}). 일반 유품정리 금액은 {housingList}이고, 더해지는 폭은 오염 범위, 소독 횟수, 자재 철거
+              여부가 정합니다. 도배·장판 같은 마감 복구는 별도 견적입니다. 견적서를 구성하는 단가는
+              <a href="/cost/">비용 안내</a>에 공개해 두었습니다.
+            </p>
+            <PriceTable rows={priceRows} />
+          </>
+        ) : service.slug === 'binjip-jeongri' ? (
+          <>
+            <h2>{service.name} 비용은 얼마인가요</h2>
+            {/* 첫 문장은 비용 질문에 대한 직답 — 검색·AI 발췌용 */}
+            <p>
+              빈집 정리 비용은 {inline('binjip')}입니다({pricesAsOf} 기준, {vatLabel}). 평형보다 쌓인 짐의 부피가 기준이고,
+              차량 진입과 반출 동선, 폐기물 종류가 범위 안의 위치를 정합니다. 원룸보다 넓은 집의 금액은 방문해 짐의 양을 본 뒤
+              확정합니다. 견적서를 구성하는 단가는 <a href="/cost/">비용 안내</a>에 공개해 두었습니다.
+            </p>
+            <PriceTable rows={priceRows} />
+          </>
+        ) : priceKeys ? (
           <>
             <h2>{service.name} 비용은 얼마인가요</h2>
             {/* 첫 문장은 비용 질문에 대한 직답 — 검색·AI 발췌용 */}

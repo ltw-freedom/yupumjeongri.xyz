@@ -34,9 +34,9 @@ export const contentDates: Readonly<Record<string, string>> = {
   '/service/': '2026-10-23',
   // 2026-11-08: lead 첫 문장 정의문, 핵심 5단계/전체 8단계 구분 (services.ts)
   '/service/yupumjeongri/': '2026-11-08',
-  // 2026-10-23 6589f5e: [slug].astro 템플릿·services.ts 마지막 본문 변경
-  '/service/godoksa-yupumjeongri/': '2026-10-23',
-  '/service/binjip-jeongri/': '2026-10-23',
+  // 2026-12-13: 서비스별 비용 답 문단과 가격표([slug].astro, 금액은 pricing.ts 의 special·binjip 행)
+  '/service/godoksa-yupumjeongri/': '2026-12-13',
+  '/service/binjip-jeongri/': '2026-12-13',
   // 2026-10-23 6589f5e: 지역 허브·광역 허브 템플릿 마지막 변경
   '/area/': '2026-10-23',
   '/area/seoul/': '2026-10-23',
