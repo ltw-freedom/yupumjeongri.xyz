@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /consult/done/
 
 # --- AI 크롤러 명시 허용 ---
 #
@@ -22,7 +21,6 @@ User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /api/
-Disallow: /consult/done/
 
 # Anthropic (Claude)
 User-agent: ClaudeBot
@@ -30,21 +28,18 @@ User-agent: Claude-SearchBot
 User-agent: Claude-User
 Allow: /
 Disallow: /api/
-Disallow: /consult/done/
 
 # Perplexity
 User-agent: PerplexityBot
 User-agent: Perplexity-User
 Allow: /
 Disallow: /api/
-Disallow: /consult/done/
 
 # Google Gemini / Apple Intelligence — 검색 크롤러와 별개인 AI 전용 토큰
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /api/
-Disallow: /consult/done/
 
 # Common Crawl · Meta · Amazon — 다수 모델의 학습 데이터 공급원
 User-agent: CCBot
@@ -52,7 +47,6 @@ User-agent: meta-externalagent
 User-agent: Amazonbot
 Allow: /
 Disallow: /api/
-Disallow: /consult/done/
 
 Sitemap: https://yupumjeongri.xyz/sitemap-index.xml
 
