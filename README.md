@@ -101,6 +101,8 @@ draft: false
 ---
 ```
 
+길이: `description` 은 160자 이내(Bing 'Meta Description too long' 지적 뒤 정함, `docs/seo-naver.md` 4-10), `title` 은 페이지 제목에 ` | 대한유품정리 칼럼`(12자)이 붙으므로 48자 이내로 써서 60자를 넘기지 않는다.
+
 `relatedAreas` 에 지역 slug 를 넣으면 해당 지역 페이지에 "관련 칼럼"으로,
 칼럼 페이지에는 "관련 지역"으로 양방향 링크가 생긴다. 홈 하단 '최근 칼럼'에는 가장 새 칼럼 3편이 저절로 걸린다.
 
