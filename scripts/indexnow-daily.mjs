@@ -1,25 +1,33 @@
 // 하루 한 번 GitHub Actions 에서 돈다(.github/workflows/indexnow-daily.yml). 운영 사이트맵에서 lastmod 가
-// 오늘(한국 시간)인 주소만 골라 네이버·IndexNow(빙 등)에 알린다.
+// 고른 날(한국 시간. 예약 실행은 전날 하루, 손으로 돌리면 기본 오늘)인 주소만 골라 네이버·IndexNow(빙 등)에 알린다.
 // 왜: 클라우드 예약 루틴에서는 네이버 IndexNow 가 403 으로 막힌다(2026-12 확인, 사용자 PC·GitHub 러너에서는 열린다).
-//     루틴은 그대로 api.indexnow.org 로 바로 알리고, 네이버는 이 작업이 같은 날 밤에 알린다.
+//     루틴은 그대로 api.indexnow.org 로 바로 알리고, 네이버는 이 작업이 다음 날 알린다.
+//     예약 실행이 전날 하루를 고르는 까닭: GitHub 예약 실행은 몇 시간에서 하루 가까이 늦게 돌 때가 있어(2026-12-11~13 은 예정 21:40 보다 약 16시간 늦은 다음 날 14~15시) 그때 '오늘'로 고르면 그날 늦게 바뀐 주소가 빠진다.
 // 저장소 파일을 읽지 않고 배포된 사이트맵만 보므로, 실제로 공개된 주소만 보낸다. 의존성 없음(Node 20+).
 //
 // 환경 변수: INDEXNOW_HOST(예: example.com) · INDEXNOW_KEY(공개 키, https://호스트/키.txt) · INDEXNOW_SITEMAP(사이트맵 주소)
-//           DAYS(기본 1 = 오늘만, 2 = 어제부터) · DRY_RUN=1(보내지 않고 고른 주소만 출력)
+//           DAYS(기본 1 = 하루, 2 = 그 전날부터) · UNTIL_DAYS_AGO(기본 0 = 오늘까지, 1 = 어제까지 — 예약 실행은 1)
+//           DRY_RUN=1(보내지 않고 고른 주소만 출력). DAYS·UNTIL_DAYS_AGO 가 정수가 아니면 아무것도 보내지 않는다
 // 네이버가 2xx 가 아니면 종료 코드 1 — 워크플로가 실패로 표시되고 GitHub 이 메일로 알린다.
 const HOST = process.env.INDEXNOW_HOST;
 const KEY = process.env.INDEXNOW_KEY;
 const SITEMAP = process.env.INDEXNOW_SITEMAP;
-const DAYS = Math.max(1, Number(process.env.DAYS || 1));
+const DAYS = Number(process.env.DAYS || 1);
+const UNTIL = Number(process.env.UNTIL_DAYS_AGO || 0);
 const DRY = process.env.DRY_RUN === '1' || process.env.DRY_RUN === 'true';
 if (!HOST || !KEY || !SITEMAP) {
   console.error('INDEXNOW_HOST · INDEXNOW_KEY · INDEXNOW_SITEMAP 이 필요합니다.');
   process.exit(1);
 }
+if (!Number.isInteger(DAYS) || DAYS < 1 || !Number.isInteger(UNTIL) || UNTIL < 0) {
+  // 숫자가 아닌 값('2일' 등)을 그대로 쓰면 날짜 창이 깨진다. 아무것도 보내지 않고 멈춘다
+  console.error(`DAYS 는 1 이상, UNTIL_DAYS_AGO 는 0 이상의 정수여야 합니다 (받은 값: DAYS=${process.env.DAYS}, UNTIL_DAYS_AGO=${process.env.UNTIL_DAYS_AGO}). 아무것도 보내지 않습니다.`);
+  process.exit(1);
+}
 
 const kstDate = (offsetDays) => new Date(Date.now() + 9 * 3600_000 - offsetDays * 86400_000).toISOString().slice(0, 10);
-const since = kstDate(DAYS - 1);
-const today = kstDate(0);
+const since = kstDate(UNTIL + DAYS - 1);
+const today = kstDate(UNTIL); // 창의 끝 날(예약 실행은 어제)
 
 async function get(url) {
   const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { headers: { 'cache-control': 'no-cache' } });
@@ -50,7 +58,7 @@ async function main() {
   console.log(`사이트맵 ${all.length}개 중 lastmod ${since === today ? today : `${since}~${today}`}(한국 시간) ${urls.length}개`);
   for (const u of urls.slice(0, 50)) console.log(`  ${u}`);
   if (!urls.length) {
-    console.log('오늘 바뀐 주소가 없어 보내지 않습니다.');
+    console.log('고른 날에 바뀐 주소가 없어 보내지 않습니다.');
     return void (process.exitCode = 0);
   }
   if (urls.length > 200) {

@@ -1,6 +1,8 @@
-# 매일 밤 9시 40분(한국 시간), 운영 사이트맵에서 오늘 바뀐 주소(lastmod)를 골라 네이버·IndexNow 에 알립니다.
+# 매일 0시 10분(한국 시간)에 예약돼, 운영 사이트맵에서 전날 바뀐 주소(lastmod)를 골라 네이버·IndexNow 에 알립니다.
 # 클라우드 예약 루틴에서는 네이버 IndexNow 가 403 으로 막혀서(2026-12 확인) 네이버 전송을 여기로 옮겼습니다.
-# 루틴은 지금처럼 api.indexnow.org 로 바로 알리고, 네이버는 이 작업이 같은 날 밤에 알립니다.
+# 루틴은 지금처럼 api.indexnow.org 로 바로 알리고, 네이버는 이 작업이 다음 날 알립니다.
+# GitHub 예약 실행은 늦게 돌 때가 많아(2026-12-11~13 은 예정 21:40 보다 약 16시간 늦은 다음 날 14~15시) 예약 실행은 늘 '전날 하루'를 고릅니다(UNTIL_DAYS_AGO=1).
+# 손으로 돌리면 지금처럼 오늘까지를 고릅니다.
 # 사이트 빌드·배포와는 상관없고, 비밀값이 필요 없습니다(키는 https://호스트/키.txt 로 공개되는 값).
 # 네이버가 2xx 가 아니면 실패로 끝나고 GitHub 이 메일로 알립니다.
 # 손으로 돌리기: Actions → 「네이버 IndexNow」 → Run workflow (days 2 = 어제부터, dry_run = 고른 주소만 보기)
@@ -8,11 +10,11 @@ name: 네이버 IndexNow
 
 on:
   schedule:
-    - cron: '40 12 * * *'
+    - cron: '10 15 * * *'
   workflow_dispatch:
     inputs:
       days:
-        description: '며칠 치를 보낼지 (1 = 오늘만)'
+        description: '며칠 치를 보낼지 (1 = 오늘만, 손으로 돌릴 때는 오늘까지)'
         default: '1'
       dry_run:
         description: '보내지 않고 고른 주소만 보기'
@@ -34,11 +36,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 오늘 바뀐 주소 알리기
+      - name: 바뀐 주소 알리기 (예약 실행은 전날 하루)
         run: node scripts/indexnow-daily.mjs
         env:
           INDEXNOW_HOST: yupumjeongri.xyz
           INDEXNOW_KEY: e7f8f8a019ddeb13a7958033e59cf553
           INDEXNOW_SITEMAP: https://yupumjeongri.xyz/sitemap-index.xml
           DAYS: ${{ inputs.days || '1' }}
+          UNTIL_DAYS_AGO: ${{ github.event_name == 'schedule' && '1' || '0' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
