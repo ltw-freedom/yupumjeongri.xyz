@@ -17,6 +17,7 @@ import {
   priceRow,
 } from '../data/pricing';
 import { regions } from '../data/areas';
+import { isCityIndexed } from '../data/cityIndex';
 import { districtCities } from '../data/districts';
 import { faqGroups } from '../data/faqs';
 
@@ -123,11 +124,11 @@ export const GET: APIRoute = async () => {
     '',
     '서울 25개 구와 경기 31개 시·군 모두 같은 가격 기준을 씁니다. 지역 할증은 없습니다.',
     '',
-    // 시·군·구 56곳 전부 — 예전엔 큐레이션 8곳만 실려, 실제 접수가 난 김포·군포 같은 지역이 빠져 있었다
+    // 지역 안내 페이지는 검색 색인 대상인 시·군·구만 싣는다(cityIndex.ts, 2026-12-14). 서비스 지역은 위 문장대로 56곳 전부다.
     ...regions.flatMap((region) => [
       `- [${region.name} 유품정리](${absoluteUrl(`/area/${region.slug}/`)})`,
       ...districtCities
-        .filter((city) => city.region === region.slug)
+        .filter((city) => city.region === region.slug && isCityIndexed(region.slug, city.slug))
         .map((city) => `  - [${city.name} 유품정리](${absoluteUrl(`/area/${region.slug}/${city.slug}/`)})`),
     ]),
     '',

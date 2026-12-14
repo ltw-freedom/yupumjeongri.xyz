@@ -290,6 +290,8 @@ Cloudflare 대시보드에서 해당 경로에 **Rate limiting rule** 을 걸 �
 - URL·slug 변경, `.xyz` → `.co.kr` 도메인 이전은 순위 리셋 위험이 있다.
 - **동 페이지는 2026-11-15 부터 `noindex, follow`·사이트맵 제외**(사업주 승인, `docs/seo-naver.md` 4-15). 지역명 치환 템플릿이 사이트의 97%라 사이트 전체가 낮게 평가됐다고 판단했다.
   다시 여는 건 `src/data/dongCases.ts` 에 운영자가 확인한 실제 작업 기록이 생긴 동만 — 그 파일 하나로 noindex 와 사이트맵이 같이 풀린다.
+- **시·군·구 페이지는 2026-12-14 부터 `src/data/cityIndex.ts` 에 근거가 적힌 15곳만 색인**이고 나머지 41곳은 `noindex, follow`·사이트맵 제외다(운영자 결정, `docs/seo-naver.md` 4-22).
+  동 페이지를 뺀 뒤 한 달 동안 회복이 없어 같은 틀의 시·군·구도 줄였다. 다시 여는 건 그 파일에 근거(손으로 쓴 지역 특징·실제 현장 사진·지역 칼럼·실제 접수)와 함께 한 곳씩.
 - 순위·색인 측정: **`naver-rank.mjs`·`naver-index.mjs` 는 쓰지 않는다** — 2026-10-13·10-21 운영자 결정(네이버 검색 화면
   자동 조회 전면 중단). 서치어드바이저·Search Console·Bing Webmaster 와 사람이 직접 보는 소수 표본으로만 잰다(`docs/seo-naver.md` 5장).
 - 봇 실제 방문(콘솔 없이, 우리 Cloudflare 만 조회): `node scripts/bot-crawl.mjs --days 21` — Yeti·Googlebot·GPTBot 등 일별 요청·상태코드·상위 경로
@@ -397,6 +399,7 @@ npm run build && npx wrangler deploy
 - [ ] **6. Bing Webmaster — Crawl Control 최대로** (5분, 4-10 에서 남은 일)
   - Configuration → Crawl Control → 전 시간대 맨 위(Faster crawl) → Save. `/cost/` 가 Indexed 로 바뀌었는지 URL Inspection 으로 확인
 - [ ] **7. 2026-12-15 전후 재판정용 스크린샷 3장** — 다음 점검 때 Claude 에 전달
+  - 2026-12-14: 스크린샷 없이 봇 수집·구글 숫자로 먼저 판정해 시·군·구를 15곳만 색인으로 줄였다(`docs/seo-naver.md` 4-22). 스크린샷은 여전히 필요하다 — 다음 재판정은 2027-01-14 전후
   - 서치어드바이저 콘텐츠 노출/클릭(최근 30일 일별 그래프), 사이트 진단(색인 그래프), GSC 실적(3개월, 노출수·평균 게재순위 켜기)
   - 판정 기준: 네이버 하루 노출 100 이상이면 회복 중, 50 미만이면 시군구 페이지 축소를 결정해야 한다(4-15)
 
@@ -432,4 +435,4 @@ npm run build && npx wrangler deploy
 - 비용 직답 문장 `priceAnswer()` — `/cost/`·지역·서비스 페이지·llms.txt 가 같은 문장을 쓴다. 가격을 고치면 `pricesAsOf` 기준일도 올릴 것.
 - `SLACK_WEBHOOK_URL` Secret — Worker 에 등록됨. 9/13·10/2 실제 접수 경로로 Slack 도착 확인.
 - 실제 현장 사진 — `src/assets/cases/` 가공본 + `src/data/cases.ts`
-- 서울 25개 구, 경기 31개 시·군, 동·읍·면 1,096쪽 (법정동 1,090 `src/data/districts.ts` + 신도시 별칭 6 `src/data/dongAliases.json`, 2026-11-15 부터 동 페이지는 noindex)
+- 서울 25개 구, 경기 31개 시·군, 동·읍·면 1,096쪽 (법정동 1,090 `src/data/districts.ts` + 신도시 별칭 6 `src/data/dongAliases.json`, 2026-11-15 부터 동 페이지는 noindex, 2026-12-14 부터 시·군·구는 15곳만 색인)

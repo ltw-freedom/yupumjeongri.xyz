@@ -6,6 +6,7 @@ import { services } from '../data/services';
 import { basePrices, unitRates, pricesAsOf, vatLabel, vatNote, priceAnswerCore, volumeMatrix, estimator } from '../data/pricing';
 import { faqGroups } from '../data/faqs';
 import { regions } from '../data/areas';
+import { isCityIndexed } from '../data/cityIndex';
 import { districtCities } from '../data/districts';
 
 /**
@@ -129,7 +130,7 @@ export const GET: APIRoute = async () => {
       `${absoluteUrl(`/area/${region.slug}/`)}`,
       '',
       ...districtCities
-        .filter((city) => city.region === region.slug)
+        .filter((city) => city.region === region.slug && isCityIndexed(region.slug, city.slug))
         .map((city) => {
           const curated = region.cities.find((c) => c.slug === city.slug);
           const url = absoluteUrl(`/area/${region.slug}/${city.slug}/`);
@@ -137,7 +138,7 @@ export const GET: APIRoute = async () => {
         }),
       '',
     ]),
-    `시·군·구 페이지 전체 목록은 ${absoluteUrl('/sitemap-index.xml')} 에 있습니다.`,
+    `서울 25개 구와 경기 31개 시·군 모두 같은 가격 기준으로 작업합니다. 위 목록은 지역 안내 페이지가 따로 있는 곳입니다.`,
     '',
   ];
 

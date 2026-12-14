@@ -15,6 +15,7 @@ import { cityLead, cityFaqs } from '../../../../data/districtContent';
 import { services } from '../../../../data/services';
 import { site } from '../../../../data/site';
 import { casesFor } from '../../../../data/cases';
+import { isCityIndexed } from '../../../../data/cityIndex';
 import { serviceSchema, faqSchema, place } from '../../../../data/schema';
 import { priceAnswer, priceRow, vatLabel } from '../../../../data/pricing';
 import { getCollection } from 'astro:content';
@@ -70,6 +71,8 @@ const title = `${dc.name}유품정리 · ${short} 유품정리 비용·견적 | 
 // 4장 유지 규칙대로 몇 곳만 먼저 — 서치어드바이저 페이지별 노출·CTR 로 2주 전후를 비교한 뒤 넓히거나 되돌린다 (docs/seo-naver.md 4-9).
 const PRICE_DESC_PILOT = new Set(['gapyeong', 'goyang', 'gunpo', 'uijeongbu', 'seongbuk']);
 const fromPrice = `원룸 ${priceRow('oneroom').minPrice / 10_000}만원부터(${vatLabel})`;
+// 색인 대상은 cityIndex.ts 에 근거가 적힌 시·군·구만(2026-12-14, docs/seo-naver.md 4-22). 나머지는 noindex, follow — 방문자는 그대로 쓴다.
+const cityNoindex = !isCityIndexed(dc.region, dc.slug);
 const description = PRICE_DESC_PILOT.has(dc.slug)
   ? `${short}유품정리 업체 — ${fromPrice}. ${summary} 추가금 0원.`
   : `${short}유품정리 업체 — ${summary} 비용 공개·추가금 0원·방문 견적.`;
@@ -78,6 +81,7 @@ const description = PRICE_DESC_PILOT.has(dc.slug)
 <BaseLayout
   title={title}
   description={description}
+  noindex={cityNoindex ? 'follow' : false}
   jsonLd={[
     serviceSchema({
       name: `${dc.name} 유품정리`,

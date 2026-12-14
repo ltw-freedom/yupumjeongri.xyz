@@ -7,6 +7,8 @@ import remarkGfm from 'remark-gfm';
 import { lookupContentDate } from './src/data/contentDates.ts';
 // 동 페이지 색인 기준 — 실제 작업 기록이 있는 동만 ([dong].astro 의 noindex 와 같은 기준)
 import { dongCases } from './src/data/dongCases.ts';
+// 시·군·구 페이지 색인 기준 — 근거가 적힌 시·군·구만 ([city]/index.astro 의 noindex 와 같은 기준, 2026-12-14)
+import { isCityIndexed } from './src/data/cityIndex.ts';
 
 /**
  * 동 페이지 사이트맵 — 2026-11-15 부터 동 페이지는 noindex, follow 다 (docs/seo-naver.md 4-15).
@@ -46,6 +48,8 @@ function listingLastmod(pathname) {
   return undefined;
 }
 
+/** /area/{region}/{city}/ 3단 경로면 [region, city], 아니면 null */
+const cityPathParts = (/** @type {string} */ pathname) => pathname.match(/^\/area\/([^/]+)\/([^/]+)\/$/)?.slice(1, 3) ?? null;
 /** /area/{region}/{city}/{dong}/ 4단 경로인가 */
 const isDongPath = (/** @type {string} */ pathname) => /^\/area\/[^/]+\/[^/]+\/[^/]+\/$/.test(pathname);
 
@@ -74,6 +78,9 @@ export default defineConfig({
       filter: (page) => {
         if (page.includes('/consult/done/')) return false;
         const pathname = new URL(page).pathname;
+        // 시·군·구 페이지는 cityIndex.ts 에 있는 곳만 (없는 곳은 noindex, follow — docs/seo-naver.md 4-22)
+        const cityParts = cityPathParts(pathname);
+        if (cityParts) return isCityIndexed(cityParts[0], cityParts[1]);
         if (!isDongPath(pathname)) return true;
         // 동 페이지는 실제 작업 기록이 있어 색인 대상인 것만 (위 indexableDongs 설명)
         return indexableDongs.has(pathname);
