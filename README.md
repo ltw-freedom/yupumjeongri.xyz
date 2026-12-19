@@ -34,7 +34,7 @@ npm run dev      # http://localhost:4321
 npm run build    # dist/ 생성
 npm run preview  # 빌드 결과 미리보기
 npm run check    # 타입 체크
-npm test         # 상담 폼 현장 사진·Slack 알림 모양 검사 (tests/photos.test.mjs, tests/slack.test.mjs, Node 20 이상, KV·Slack 에 닿지 않는다)
+npm test         # 상담 폼 현장 사진·Slack 알림 모양·허브 카운터·IndexNow 인자 검사 (tests/*.test.mjs, Node 20 이상, KV·Slack·IndexNow 에 닿지 않는다)
 npm run og       # public/og-image.png 다시 굽기
 ```
 
@@ -350,6 +350,8 @@ Cloudflare 대시보드에서 해당 경로에 **Rate limiting rule** 을 걸 �
   ("바뀐 URL 만" 원칙). 칼럼을 더하거나 고친 푸시는 배포가 끝난 뒤
   `npm run build && node scripts/indexnow.mjs --recent`, 그 밖에는 바뀐 경로만
   `node scripts/indexnow.mjs <경로>` 로 보낸다. Cloudflare 로그인 없이 어느 기기에서나 된다.
+  Windows 의 Git Bash 에서는 경로를 앞 슬래시 없이 넘긴다(`column/foo/`). `/` 로 시작하면 Git Bash 가
+  `C:/Program Files/Git/…` 로 바꿔 넘기고, 스크립트는 그런 인자를 보면 아무것도 보내지 않고 멈춘다(2026-12-19).
 - **네이버 IndexNow 는 매일 밤 따로 보낸다(2026-12-10).** 네이버 IndexNow 는 `.github/workflows/indexnow-daily.yml` 이 다음 날 보낸다(0시 10분 예약). 예약 실행은 운영 사이트맵에서 lastmod 가 전날인 주소만 고른다(`scripts/indexnow-daily.mjs`, `UNTIL_DAYS_AGO=1`). GitHub 예약 실행이 예정보다 늦게 돌아(2026-12-11~13 은 약 16시간 늦은 다음 날 14~15시) 그날로 고르면 늦게 바뀐 주소가 빠지기 때문이다(2026-12-13). 클라우드 예약 루틴에서는 네이버가 403 으로 막혀서(2026-12-10 확인) 옮겼다. 루틴의 네이버 403 은 실패로 보지 않고 다시 보내지 않는다. api.indexnow.org(빙 등)는 루틴이 바로 보낸다. 네이버가 2xx 가 아니면 이 작업이 실패로 끝나고 GitHub 이 메일로 알린다. 손으로 돌리려면 Actions 의 「네이버 IndexNow」 → Run workflow.
 - **되돌리기**: 대시보드 → Deployments 에서 이전 버전을 고르거나 `npx wrangler rollback`.
   그 뒤 원인 커밋을 되돌려 푸시한다(안 그러면 다음 푸시가 다시 덮는다).
@@ -420,7 +422,8 @@ npm run build && npx wrangler deploy
 - **사업자 정보·주소 표기 안 함** — 푸터·명함·JSON-LD(주소가 필요한 `LocalBusiness` 대신 `Organization`)·llms.txt·칼럼 어디에도 넣지 않는다.
   `site.ts` 에 주소 필드도 두지 않는다.
 - **`/guarantee/` 최저가 보상제 페이지 안 만듦** — 따로 정한 조건이 없다. "최저가 보상"은
-  `site.guaranteeShort`(동일 조건 타사 견적서 대비) 문장으로만 쓴다.
+  `site.guaranteeShort`(동일 조건 타사 견적서 대비) 문장으로만 쓴다. '타사'는 대한유품정리가 아닌 업체 전부이고,
+  조건 문구에 다른 업체 이름은 넣지 않는다(2026-11-25 운영자 결정, `docs/seo-naver.md` 4-23).
 - **상표 출원 안 함** — 2026-10-06 KIPRIS 확인 시 '대한유품정리' 동일·유사 출원/등록은 없었다.
 - **도메인 이전 안 함** — `.xyz` 유지. 네이버 순위가 이 도메인에 잡혀 있다 (`docs/seo-naver.md`).
 - **네이버 스마트플레이스 등록 안 함**

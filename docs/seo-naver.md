@@ -798,6 +798,32 @@ SEO/GEO 지적 1건 'Meta Description too long or too short' — 171자. 전 사
 **예상과 다시 볼 날** — 몇 주 동안 서치어드바이저 색인 수와 GSC 색인 수가 더 준다(의도한 결과). 다시 보는 날은 **2027-01-14 전후**이고 지표는 4-15 와 같다
 (Yeti 하루 30 이상, 서치어드바이저 하루 노출 100 이상). 시·군·구를 다시 열 때는 `cityIndex.ts` 에 근거와 함께 한 곳씩 넣는다.
 
+## 4-23. 2026-12-19 남은 손질 셋 — IndexNow 인자 검사, 최저가 보상의 '타사' 범위, 칼럼 제목 3편
+
+4-22 의 회복을 재는 중이라 색인 범위·템플릿·새 페이지는 건드리지 않았다. 네이버 검색 화면은 조회하지 않았다(5장).
+**푸시(= 배포)와 IndexNow 는 운영자 요청 때 한다.**
+
+**바꾼 것**
+- `scripts/indexnow.mjs`: Git Bash 가 `/column/foo/` 를 `C:/Program Files/Git/column/foo/` 로 바꿔 넘긴 인자(드라이브 문자로 시작하거나
+  `Program Files/Git` 이 든 인자)를 받으면 아무것도 보내지 않고 종료 코드 1 로 멈춘다. 2026-11-28 에 그렇게 바뀐 주소 5개가 나간 적이 있고
+  그동안은 주의 주석만 있었다. 리눅스·PowerShell 의 `/column/foo/` 꼴은 그대로 받는다. `tests/indexnow.test.mjs` 를 더해 `npm test` 에 넣었다
+  (fetch 를 가짜로 바꿔 끼워 네이버·IndexNow 로 나가지 않는다).
+- 최저가 보상 조건의 '타사' 범위(2026-11-25 운영자 결정: 대한유품정리가 아닌 업체 전부, 다른 업체 이름은 문구에 넣지 않는다).
+  `site.guaranteeShort` 를 '동일 조건 타사(대한유품정리가 아닌 업체) 견적서를 보여주시면 그보다 낮은 금액으로 진행합니다.'로,
+  홈 FAQ '다른 업체보다 비싸면 어떻게 되나요?' 답 끝에 '여기서 타사는 대한유품정리가 아닌 업체를 말합니다.' 한 문장을 더했다.
+  새 조건을 더하거나 넓힌 것이 아니다. `guaranteeShort` 를 싣는 `/consult/`·`llms.txt`·`llms-full.txt`·동 페이지 1,096쪽(noindex)이 따라 바뀐다.
+  시·군·구 페이지는 이 문장을 쓰지 않아 그대로다. 같은 뜻을 따로 적어 둔 곳(`site.promises` 의 '최저가 보상' 설명, `WhyUs`, `faqs.ts`, `/consult/` 목록 줄, 칼럼 본문)은 고치지 않았다.
+- 4-21 에서 남긴 제목 60자 초과 3편을 48자 이내로 줄였다(' | 대한유품정리 칼럼' 포함 64→54, 61→60, 67→56자). 본문·description·URL 은 그대로라 `updatedAt` 을 올리지 않았다.
+  - 형광등: '…형광등·건전지, 종량제 봉투 대신 전용 수거함에 내는 법과 깨진 형광등 처리' → '…형광등·건전지, 전용 수거함에 내는 법과 깨진 형광등 처리'
+  - 대형폐기물: '…대형폐기물 신고로 먼저 내놓는 법과 견적서에서 달라지는 줄' → '…대형폐기물 신고로 먼저 내는 법과 견적서에서 달라지는 줄'
+  - 폐가전: '…폐가전 무상 방문수거로 먼저 내보내는 법과 견적서에서 달라지는 줄' → '…폐가전 무상 방문수거와 견적서에서 달라지는 줄'
+
+**확인** — `npm run check` 0 errors, `npm test` 57 통과, `npm run build` 1,206쪽. 시·군·구 템플릿과 title·description 패턴은 손대지 않아 `area-similarity.mjs` 는 돌리지 않았다.
+
+**푸시 뒤 할 일** — Workers Builds 표시와 `/` · `/cost/` · `/consult/` · `/llms.txt` 응답을 본다. IndexNow 는 바뀐 주소만 보낸다(`--recent`·`--all` 아님):
+`node scripts/indexnow.mjs https://yupumjeongri.xyz/ consult/ column/ column/yupum-pyehyeonggwangdeung-pyegeonjeonji-baechul/ column/yupumjeongri-daehyeong-pyegimul-singo/ column/yupumjeongri-pyegajeon-musang-bangmun-suge/`
+(홈은 Git Bash 에서 `/` 로 넘기면 검사에 걸리므로 전체 주소로 적는다).
+
 ## 5. 측정 — 공식 도구와 사람 표본만
 
 > **2026-10-13·10-21 운영자 결정으로 아래 두 스크립트는 쓰지 않는다.** 네이버 통합검색·웹문서탭 화면을 스크립트·curl·브라우저 자동화로
